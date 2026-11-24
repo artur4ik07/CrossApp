@@ -6,36 +6,35 @@ namespace Api.Infrastructure;
 
 public sealed class DomainExceptionHandler : IExceptionHandler
 {
-    public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
+    public async ValueTask<bool> TryHandleAsync(
+        HttpContext httpContext,
+        Exception exception,
+        CancellationToken cancellationToken)
     {
-        if (exception is BadHttpRequestException badRequest)
+        ProblemDetails? problem = exception switch
         {
-            var problem400 = new ProblemDetails
+            DomainException or InvalidOperationException => new ProblemDetails
             {
-                Status = StatusCodes.Status400BadRequest,
-                Title = "Некоректний формат HTTP-запиту або JSON",
-                Detail = badRequest.Message,
+                Title = "Порушення бізнес-правил домену",
+                Status = StatusCodes.Status409Conflict,
+                Detail = exception.Message,
                 Instance = httpContext.Request.Path
-            };
-
-            httpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
-            await httpContext.Response.WriteAsJsonAsync(problem400, cancellationToken);
-            return true;
-        }
-
-        if (exception is not (DomainException or InvalidOperationException))
-            return false;
-
-        var problem409 = new ProblemDetails
-        {
-            Status = StatusCodes.Status409Conflict,
-            Title = "Порушення бізнес-правила або стану сутності",
-            Detail = exception.Message,
-            Instance = httpContext.Request.Path
+            },
+            BadHttpRequestException => new ProblemDetails
+            {
+                Title = "Некоректний формат HTTP-запиту або JSON",
+                Status = StatusCodes.Status400BadRequest,
+                Detail = exception.Message,
+                Instance = httpContext.Request.Path
+            },
+            _ => null
         };
 
-        httpContext.Response.StatusCode = StatusCodes.Status409Conflict;
-        await httpContext.Response.WriteAsJsonAsync(problem409, cancellationToken);
+        if (problem is null)
+            return false;
+
+        httpContext.Response.StatusCode = problem.Status!.Value;
+        await httpContext.Response.WriteAsJsonAsync(problem, cancellationToken);
         return true;
     }
 }

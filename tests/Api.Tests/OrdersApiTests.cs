@@ -10,7 +10,7 @@ namespace Api.Tests;
 
 public sealed class CustomApiFactory : WebApplicationFactory<Program>, IDisposable
 {
-    private readonly string _tempFile = Path.Combine(Path.GetTempPath(), $"crossapp-test-{Guid.NewGuid():N}.json");
+    private readonly string _tempDbPath = Path.Combine(Path.GetTempPath(), $"crossapp-test-{Guid.NewGuid():N}.db");
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -18,7 +18,7 @@ public sealed class CustomApiFactory : WebApplicationFactory<Program>, IDisposab
         {
             config.AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["Storage:DataFile"] = _tempFile
+                ["ConnectionStrings:AppDb"] = $"Data Source={_tempDbPath}"
             });
         });
     }
@@ -26,8 +26,12 @@ public sealed class CustomApiFactory : WebApplicationFactory<Program>, IDisposab
     public new void Dispose()
     {
         base.Dispose();
-        if (File.Exists(_tempFile))
-            File.Delete(_tempFile);
+        foreach (var suffix in new[] { "", "-shm", "-wal" })
+        {
+            var file = _tempDbPath + suffix;
+            if (File.Exists(file))
+                File.Delete(file);
+        }
     }
 }
 

@@ -63,8 +63,12 @@ public static class OrderEndpoints
 
         group.MapPut("/{id}", Results<Ok<OrderResponseDto>, NotFound> (string id, SaveOrderRequest request, IOrderStore store) =>
         {
-            if (store.GetById(id) is null)
+            var existing = store.GetById(id);
+            if (existing is null)
                 return TypedResults.NotFound();
+
+            if (existing.Status is OrderStatus.Confirmed or OrderStatus.Cancelled)
+                throw new InvalidOperationException($"Замовлення {id} у статусі {existing.Status} не можна змінювати.");
 
             var replacement = BuildOrderFromRequest(id, request);
             store.Update(replacement);

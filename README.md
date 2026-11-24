@@ -302,3 +302,12 @@ dotnet run --project src/Api --urls http://localhost:5080
 * Отримати список: curl.exe -i http://localhost:5080/api/orders
 * Створити (201): curl.exe -i -X POST http://localhost:5080/api/orders -H "Content-Type: application/json" -d "{\"customerId\":\"C-500\",\"lines\":[{\"productId\":\"P-01\",\"productName\":\"Кобзар\",\"price\":249.00,\"quantity\":2}]}"
 * Помилка валідації (400): curl.exe -i -X POST http://localhost:5080/api/orders -H "Content-Type: application/json" -d "{\"customerId\":\"\",\"lines\":[]}"
+
+## База даних SQLite та міграції EF Core (ЛР11)
+
+Рядок підключення задається у `src/Api/appsettings.json` через ключ `ConnectionStrings:AppDb` (за замовчуванням `Data Source=../../data/app.db`).
+
+### Команди міграцій EF Core
+* Створити міграцію: `dotnet ef migrations add InitialCreate --project src/Infrastructure --startup-project src/Api`
+* Застосувати міграції: `dotnet ef database update --project src/Infrastructure --startup-project src/Api`
+* Скинути та перестворити БД: видалити файл `data/app.db` (або `dotnet ef database drop --force --project src/Infrastructure --startup-project src/Api`) і виконати `dotnet ef database update`.

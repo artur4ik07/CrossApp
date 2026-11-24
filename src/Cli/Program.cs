@@ -18,16 +18,16 @@ using Microsoft.Extensions.Configuration;
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 
-// === КОНФІГУРАЦІЯ ТА SECRETS (ЛР9) ===
+// === КОНФІГУРАЦІЯ ТА SECRETS ===
 var envName = Environment.GetEnvironmentVariable("CROSSAPP_ENVIRONMENT") ?? "Development";
 
 var config = new ConfigurationBuilder()
-    .SetBasePath(AppContext.BaseDirectory)
-    .AddJsonFile("appsettings.json", optional: false, reloadOnChange: false)
-    .AddJsonFile($"appsettings.{envName}.json", optional: true, reloadOnChange: false)
-    .AddUserSecrets(Assembly.GetExecutingAssembly(), optional: true)
-    .AddEnvironmentVariables(prefix: "CROSSAPP_")
-    .AddCommandLine(args)
+    .SetBasePath(AppContext.BaseDirectory)    
+    .AddJsonFile("appsettings.json", optional: false, reloadOnChange: false)            //базові налаштування
+    .AddJsonFile($"appsettings.{envName}.json", optional: true, reloadOnChange: false)  //під конкретне середовище
+    .AddUserSecrets(Assembly.GetExecutingAssembly(), optional: true)                    //секрети розробника
+    .AddEnvironmentVariables(prefix: "CROSSAPP_")                                       //Змінні середовища
+    .AddCommandLine(args)                                                               //Аргументи командного рядка
     .Build();
 
 var options = config.Get<AppOptions>() ?? new AppOptions();

@@ -487,3 +487,8 @@ data/orders.json
 data/catalog.json
 logs/
 publish/
+
+# SQLite database files
+*.db
+*.db-shm
+*.db-wal
