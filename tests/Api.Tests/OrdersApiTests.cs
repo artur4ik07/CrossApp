@@ -45,9 +45,9 @@ public sealed class OrdersApiTests(CustomApiFactory factory)
         var request = new SaveOrderRequest(
             "C-900",
             "Draft",
-            [new SaveOrderLineRequest("P-10", "Тестовий товар", 125.50m, 2)]);
+            [new SaveOrderLineRequest("P-10", "РўРµСЃС‚РѕРІРёР№ С‚РѕРІР°СЂ", 125.50m, 2)]);
 
-        var postResponse = await _client.PostAsJsonAsync("/api/orders", request);
+        var postResponse = await _client.PostAsJsonAsync("/api/v1/orders", request);
 
         Assert.Equal(HttpStatusCode.Created, postResponse.StatusCode);
         Assert.NotNull(postResponse.Headers.Location);
@@ -66,7 +66,7 @@ public sealed class OrdersApiTests(CustomApiFactory factory)
     {
         var invalidRequest = new SaveOrderRequest("", "InvalidStatus", []);
 
-        var response = await _client.PostAsJsonAsync("/api/orders", invalidRequest);
+        var response = await _client.PostAsJsonAsync("/api/v1/orders", invalidRequest);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -74,7 +74,7 @@ public sealed class OrdersApiTests(CustomApiFactory factory)
     [Fact]
     public async Task GetOrders_WithPaginationSearchAndSort_ReturnsSortedPagedResult()
     {
-        var response = await _client.GetAsync("/api/orders?page=1&pageSize=5&search=Confirmed&sortBy=total&sortDir=desc");
+        var response = await _client.GetAsync("/api/v1/orders?page=1&pageSize=5&search=Confirmed&sortBy=total&sortDir=desc");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var paged = await response.Content.ReadFromJsonAsync<PagedOrdersResponse>();
@@ -86,3 +86,4 @@ public sealed class OrdersApiTests(CustomApiFactory factory)
             Assert.True(paged.Items[i - 1].Total >= paged.Items[i].Total);
     }
 }
+

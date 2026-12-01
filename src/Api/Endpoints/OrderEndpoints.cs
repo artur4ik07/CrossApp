@@ -9,7 +9,7 @@ public static class OrderEndpoints
 {
     public static IEndpointRouteBuilder MapOrders(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/orders").WithTags("Orders");
+        var group = app.MapGroup("/api/v1/orders").WithTags("Orders");
 
         group.MapGet("/", (
             IOrderStore store,
@@ -74,7 +74,7 @@ public static class OrderEndpoints
             ApplyStatus(order, request.Status);
             store.Add(order);
 
-            return Results.Created($"/api/orders/{order.Id}", ToResponseDto(order));
+            return Results.Created($"/api/v1/orders/{order.Id}", ToResponseDto(order));
         })
         .AddEndpointFilter<ValidationFilter<SaveOrderRequest>>();
 
@@ -106,7 +106,7 @@ public static class OrderEndpoints
         Results.Problem(
             statusCode: StatusCodes.Status404NotFound,
             title: "Order not found",
-            detail: $"Замовлення з ідентифікатором '{id}' не знайдено.");
+            detail: $"Р—Р°РјРѕРІР»РµРЅРЅСЏ Р· С–РґРµРЅС‚РёС„С–РєР°С‚РѕСЂРѕРј '{id}' РЅРµ Р·РЅР°Р№РґРµРЅРѕ.");
 
     private static void ApplyStatus(Order order, string? statusText)
     {
@@ -135,3 +135,4 @@ public static class OrderEndpoints
                 l.Quantity,
                 l.Price * l.Quantity)).ToList());
 }
+

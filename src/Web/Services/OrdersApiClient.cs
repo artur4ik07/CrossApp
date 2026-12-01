@@ -25,14 +25,14 @@ public sealed class OrdersApiClient(HttpClient http)
         if (!string.IsNullOrWhiteSpace(search))
             queryParams.Add($"search={Uri.EscapeDataString(search.Trim())}");
 
-        var url = $"api/orders?{string.Join("&", queryParams)}";
+        var url = $"api/v1/orders?{string.Join("&", queryParams)}";
         return await http.GetFromJsonAsync<PagedOrdersResponse>(url, ct)
                ?? new PagedOrdersResponse([], 0, page, pageSize);
     }
 
     public async Task<OrderResponseDto?> FindAsync(string id, CancellationToken ct = default)
     {
-        using var response = await http.GetAsync($"api/orders/{Uri.EscapeDataString(id)}", ct);
+        using var response = await http.GetAsync($"api/v1/orders/{Uri.EscapeDataString(id)}", ct);
         if (response.StatusCode == HttpStatusCode.NotFound)
             return null;
 
@@ -41,27 +41,27 @@ public sealed class OrdersApiClient(HttpClient http)
     }
 
     public Task<ApiResult> CreateAsync(SaveOrderRequest request, CancellationToken ct = default) =>
-        SendAsync(HttpMethod.Post, "api/orders", request, ct);
+        SendAsync(HttpMethod.Post, "api/v1/orders", request, ct);
 
     public Task<ApiResult> UpdateAsync(string id, SaveOrderRequest request, CancellationToken ct = default) =>
-        SendAsync(HttpMethod.Put, $"api/orders/{Uri.EscapeDataString(id)}", request, ct);
+        SendAsync(HttpMethod.Put, $"api/v1/orders/{Uri.EscapeDataString(id)}", request, ct);
 
     public async Task<ApiResult> DeleteAsync(string id, CancellationToken ct = default)
     {
         try
         {
-            using var response = await http.DeleteAsync($"api/orders/{Uri.EscapeDataString(id)}", ct);
+            using var response = await http.DeleteAsync($"api/v1/orders/{Uri.EscapeDataString(id)}", ct);
             if (response.IsSuccessStatusCode)
                 return new ApiResult(true);
 
             if (response.StatusCode == HttpStatusCode.NotFound)
-                return new ApiResult(false, "Замовлення вже було видалено або не існує.");
+                return new ApiResult(false, "Р—Р°РјРѕРІР»РµРЅРЅСЏ РІР¶Рµ Р±СѓР»Рѕ РІРёРґР°Р»РµРЅРѕ Р°Р±Рѕ РЅРµ С–СЃРЅСѓС”.");
 
-            return new ApiResult(false, $"Сервер повернув помилку {(int)response.StatusCode}.");
+            return new ApiResult(false, $"РЎРµСЂРІРµСЂ РїРѕРІРµСЂРЅСѓРІ РїРѕРјРёР»РєСѓ {(int)response.StatusCode}.");
         }
         catch (HttpRequestException)
         {
-            return new ApiResult(false, "API недоступний. Перевірте, чи запущено проєкт src/Api.");
+            return new ApiResult(false, "API РЅРµРґРѕСЃС‚СѓРїРЅРёР№. РџРµСЂРµРІС–СЂС‚Рµ, С‡Рё Р·Р°РїСѓС‰РµРЅРѕ РїСЂРѕС”РєС‚ src/Api.");
         }
     }
 
@@ -79,26 +79,27 @@ public sealed class OrdersApiClient(HttpClient http)
                 return new ApiResult(true);
 
             if (response.StatusCode == HttpStatusCode.NotFound)
-                return new ApiResult(false, "Запис не знайдено — можливо, його вже видалили.");
+                return new ApiResult(false, "Р—Р°РїРёСЃ РЅРµ Р·РЅР°Р№РґРµРЅРѕ вЂ” РјРѕР¶Р»РёРІРѕ, Р№РѕРіРѕ РІР¶Рµ РІРёРґР°Р»РёР»Рё.");
 
             if (response.StatusCode == HttpStatusCode.Conflict)
             {
                 var conflict = await response.Content.ReadFromJsonAsync<ValidationProblemResponse>(ct);
-                return new ApiResult(false, conflict?.Detail ?? conflict?.Title ?? "Конфлікт бізнес-правил на сервері.");
+                return new ApiResult(false, conflict?.Detail ?? conflict?.Title ?? "РљРѕРЅС„Р»С–РєС‚ Р±С–Р·РЅРµСЃ-РїСЂР°РІРёР» РЅР° СЃРµСЂРІРµСЂС–.");
             }
 
             if (response.StatusCode != HttpStatusCode.BadRequest)
-                return new ApiResult(false, $"Сервер повернув помилку {(int)response.StatusCode}.");
+                return new ApiResult(false, $"РЎРµСЂРІРµСЂ РїРѕРІРµСЂРЅСѓРІ РїРѕРјРёР»РєСѓ {(int)response.StatusCode}.");
 
             var problem = await response.Content.ReadFromJsonAsync<ValidationProblemResponse>(ct);
             return new ApiResult(
                 false,
-                problem?.Title ?? "Дані не пройшли перевірку на сервері.",
+                problem?.Title ?? "Р”Р°РЅС– РЅРµ РїСЂРѕР№С€Р»Рё РїРµСЂРµРІС–СЂРєСѓ РЅР° СЃРµСЂРІРµСЂС–.",
                 problem?.Errors);
         }
         catch (HttpRequestException)
         {
-            return new ApiResult(false, "API недоступний. Перевірте, чи запущено проєкт src/Api.");
+            return new ApiResult(false, "API РЅРµРґРѕСЃС‚СѓРїРЅРёР№. РџРµСЂРµРІС–СЂС‚Рµ, С‡Рё Р·Р°РїСѓС‰РµРЅРѕ РїСЂРѕС”РєС‚ src/Api.");
         }
     }
 }
+

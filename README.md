@@ -343,3 +343,10 @@ dotnet run --project src/Api --urls http://localhost:5080
 * `Cli` -> `Core` (консольний клієнт).
 * `Web` -> `Contracts` (Blazor Web App InteractiveServer; взаємодіє з `Api` виключно через HTTP без посилань на `Core` чи `Infrastructure`).
 * `Core.Tests` -> `Core`; `Api.Tests` -> `Api`, `Contracts`.
+
+### Додаткові вдосконалення архітектури (ЛР13)
+* **Єдині налаштування збірки (`Directory.Build.props`):** у корені репозиторію задано `LangVersion=latest`, `Nullable=enable`, `TreatWarningsAsErrors=true`, `EnableNETAnalyzers=true` та `AnalysisLevel=latest-recommended` для всіх проєктів рішення.
+* **Архітектурний тест-«вартовий» (`ArchitectureGuardTests`):** автоматично перевіряє рефлексією, що збірка `Core` не посилається на `Microsoft.EntityFrameworkCore*`, `Microsoft.AspNetCore*` або зовнішні шари (`Infrastructure`, `Api`, `Web`).
+* **Версіонування маршрутів (`/api/v1/orders`):**
+  * Усі ендпоінти замовлень розміщено під префіксом `/api/v1/orders`.
+  * *Що буде з `v1` після змін контракту:* зворотньо-сумісні (неруйнівні) розширення — наприклад, додавання нових необов'язкових полів у JSON-відповідь або нових query-параметрів — вносяться безпосередньо у `v1`, не ламаючи наявних клієнтів. У разі руйнівних змін (видалення/перейменування полів, зміна типів або бізнес-семантики маршруту) створюється нова група маршрутів `/api/v2/orders`, а `/api/v1/orders` продовжує працювати паралельно протягом перехідного періоду (deprecation) із поверненням заголовка `Deprecation: true` до повного переведення клієнтів на `v2`.
