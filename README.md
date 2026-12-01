@@ -311,3 +311,16 @@ dotnet run --project src/Api --urls http://localhost:5080
 * Створити міграцію: `dotnet ef migrations add InitialCreate --project src/Infrastructure --startup-project src/Api`
 * Застосувати міграції: `dotnet ef database update --project src/Infrastructure --startup-project src/Api`
 * Скинути та перестворити БД: видалити файл `data/app.db` (або `dotnet ef database drop --force --project src/Infrastructure --startup-project src/Api`) і виконати `dotnet ef database update`.
+
+## Blazor Web App клієнт (ЛР12)
+
+Проєкт `src/Web` створено в режимі **Blazor Web App (Interactive Server)** на порту **5090** (`http://localhost:5090`).
+У режимі `InteractiveServer` C#-код компонентів і `HttpClient` виконуються на сервері Web (server-to-server запити до API), а браузер отримує оновлення DOM через SignalR. Політика CORS (`Cors:WebOrigin` = `http://localhost:5090`) у `src/Api` налаштована для сумісності з браузерними клієнтами (наприклад, Blazor WebAssembly).
+
+### Запуск двох процесів
+* **Термінал 1 (API, порт 5080):** `dotnet run --project src/Api --urls http://localhost:5080`
+* **Термінал 2 (Web, порт 5090):** `dotnet run --project src/Web --urls http://localhost:5090`
+
+### Ключі конфігурації
+* `src/Web/appsettings.json` -> `Api:BaseUrl`: `http://localhost:5080`
+* `src/Api/appsettings.json` -> `Cors:WebOrigin`: `http://localhost:5090`

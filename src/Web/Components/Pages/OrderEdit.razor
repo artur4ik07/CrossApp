@@ -1,0 +1,191 @@
+﻿@page "/orders/new"
+@page "/orders/{Id}"
+@rendermode InteractiveServer
+@inject OrdersApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>@(IsNew ? "Нове замовлення" : $"Редагування {Id}")</PageTitle>
+
+<h1>@(IsNew ? "Створення замовлення" : $"Редагування замовлення {Id}")</h1>
+
+@if (loading)
+{
+    <p><em>Завантаження замовлення...</em></p>
+}
+else if (notFound)
+{
+    <div class="alert alert-warning">Замовлення з ідентифікатором <strong>@Id</strong> не знайдено (404).</div>
+    <a class="btn btn-secondary" href="/orders">Повернутися до списку</a>
+}
+else
+{
+    @if (serverMessage is not null)
+    {
+        <div class="alert alert-danger">
+            <strong>@serverMessage</strong>
+            @if (serverErrors is not null && serverErrors.Count > 0)
+            {
+                <ul class="mb-0 mt-2">
+                    @foreach (var entry in serverErrors)
+                    {
+                        foreach (var msg in entry.Value)
+                        {
+                            <li><strong>@entry.Key:</strong> @msg</li>
+                        }
+                    }
+                </ul>
+            }
+        </div>
+    }
+
+    <EditForm Model="model" OnValidSubmit="HandleSubmitAsync" FormName="OrderForm">
+        <DataAnnotationsValidator />
+        <ValidationSummary class="text-danger" />
+
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <label class="form-label">Ідентифікатор клієнта</label>
+                <InputText class="form-control" @bind-Value="model.CustomerId" placeholder="Наприклад, C-101" />
+                <ValidationMessage For="@(() => model.CustomerId)" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Статус замовлення</label>
+                <InputSelect class="form-select" @bind-Value="model.Status">
+                    <option value="Draft">Draft (Чернетка)</option>
+                    <option value="Confirmed">Confirmed (Підтверджено)</option>
+                    <option value="Cancelled">Cancelled (Скасовано)</option>
+                </InputSelect>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h4 class="mb-0">Позиції замовлення</h4>
+            <button type="button" class="btn btn-sm btn-outline-success" @onclick="AddLine">+ Додати рядок</button>
+        </div>
+
+        @for (int i = 0; i < model.Lines.Count; i++)
+        {
+            var index = i;
+            var line = model.Lines[index];
+            <div class="card p-3 mb-2">
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-2">
+                        <label class="form-label">Код товару</label>
+                        <InputText class="form-control" @bind-Value="line.ProductId" placeholder="P-01" />
+                        <ValidationMessage For="@(() => line.ProductId)" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Назва товару</label>
+                        <InputText class="form-control" @bind-Value="line.ProductName" placeholder="Кобзар" />
+                        <ValidationMessage For="@(() => line.ProductName)" />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Ціна, грн</label>
+                        <InputNumber class="form-control" @bind-Value="line.Price" />
+                        <ValidationMessage For="@(() => line.Price)" />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Кількість</label>
+                        <InputNumber class="form-control" @bind-Value="line.Quantity" />
+                        <ValidationMessage For="@(() => line.Quantity)" />
+                    </div>
+                    <div class="col-md-2">
+                        <button type="button" class="btn btn-outline-danger w-100" @onclick="() => RemoveLine(index)">
+                            Видалити
+                        </button>
+                    </div>
+                </div>
+            </div>
+        }
+
+        <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary" disabled="@saving">
+                @(saving ? "Збереження..." : "Зберегти")
+            </button>
+            <button type="button" class="btn btn-outline-warning" @onclick="SendRawWithoutClientCheckAsync" disabled="@saving">
+                Надіслати без клієнтської перевірки (тест 400)
+            </button>
+            <a class="btn btn-secondary" href="/orders">Скасувати</a>
+        </div>
+    </EditForm>
+}
+
+@code {
+    [Parameter] public string? Id { get; set; }
+
+    private bool IsNew => string.IsNullOrWhiteSpace(Id);
+    private OrderModel model = new();
+    private bool loading;
+    private bool notFound;
+    private bool saving;
+    private string? serverMessage;
+    private Dictionary<string, string[]>? serverErrors;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        serverMessage = null;
+        serverErrors = null;
+        notFound = false;
+
+        if (IsNew)
+        {
+            model = new OrderModel();
+            return;
+        }
+
+        loading = true;
+        try
+        {
+            var loaded = await Api.FindAsync(Id!);
+            if (loaded is null)
+            {
+                notFound = true;
+            }
+            else
+            {
+                model = loaded;
+            }
+        }
+        catch (HttpRequestException)
+        {
+            serverMessage = "API недоступний. Перевірте, чи запущено проєкт src/Api.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private void AddLine() => model.Lines.Add(new OrderLineModel());
+
+    private void RemoveLine(int index)
+    {
+        if (index >= 0 && index < model.Lines.Count)
+            model.Lines.RemoveAt(index);
+    }
+
+    private async Task HandleSubmitAsync()
+    {
+        saving = true;
+        serverMessage = null;
+        serverErrors = null;
+
+        var result = IsNew
+            ? await Api.CreateAsync(model)
+            : await Api.UpdateAsync(model);
+
+        saving = false;
+
+        if (result.Ok)
+        {
+            Nav.NavigateTo("/orders");
+        }
+        else
+        {
+            serverMessage = result.Message;
+            serverErrors = result.Errors;
+        }
+    }
+
+    private async Task SendRawWithoutClientCheckAsync() => await HandleSubmitAsync();
+}
