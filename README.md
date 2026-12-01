@@ -332,3 +332,14 @@ dotnet run --project src/Api --urls http://localhost:5080
 * **Пошук і сортування на боці API:** `GET /api/orders` приймає query-параметри `search`, `sortBy` (`id`, `customerId`, `status`, `total`) та `sortDir` (`asc`, `desc`).
 * **Видалення з підтвердженням:** сторінка `/orders` підтримує двокрокове видалення (`Видалити` -> `Так` / `Ні`) з миттєвим оновленням списку в DOM без перезавантаження сторінки.
 * **Скасування запитів:** у компонентах `Orders.razor` та `OrderEdit.razor` реалізовано `IDisposable` із `CancellationTokenSource` для скасування незавершених HTTP-запитів при швидкому переході між сторінками.
+
+## Архітектура та залежності шарів (ЛР13)
+
+Залежності у рішенні спрямовані суворо всередину — до доменної моделі:
+* `Core` — доменні сутності (`Order`, `OrderLine`), бізнес-правила, інтерфейс `IOrderStore` та `DomainException` (не залежить від жодного зовнішнього проєкту чи пакету).
+* `Infrastructure` -> `Core` (EF Core, `AppDbContext`, міграції SQLite та реалізація `EfOrderStore`).
+* `Contracts` — спільні транспортні DTO (не залежить від зовнішніх проєктів).
+* `Api` -> `Core`, `Infrastructure`, `Contracts` (Minimal API, валідація, уніфікований `ProblemDetails` RFC 9457, DI).
+* `Cli` -> `Core` (консольний клієнт).
+* `Web` -> `Contracts` (Blazor Web App InteractiveServer; взаємодіє з `Api` виключно через HTTP без посилань на `Core` чи `Infrastructure`).
+* `Core.Tests` -> `Core`; `Api.Tests` -> `Api`, `Contracts`.

@@ -1,4 +1,4 @@
-﻿using Contracts;
+using Contracts;
 using Core.Domain;
 using FluentValidation;
 

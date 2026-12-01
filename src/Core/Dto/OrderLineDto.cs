@@ -1,4 +1,4 @@
-﻿namespace Core.Dto;
+namespace Core.Dto;
 
 public sealed record OrderLineDto(
     string ProductId,

@@ -1,4 +1,5 @@
-﻿using Api.Endpoints;
+using System.Text.Json;
+using Api.Endpoints;
 using Api.Infrastructure;
 using Api.Validation;
 using Core;
@@ -12,8 +13,23 @@ using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
+});
+
 builder.Services.AddOpenApi();
-builder.Services.AddProblemDetails();
+builder.Services.AddProblemDetails(options =>
+{
+    options.CustomizeProblemDetails = ctx =>
+    {
+        if (!builder.Environment.IsDevelopment())
+        {
+            ctx.ProblemDetails.Extensions.Remove("exception");
+            ctx.ProblemDetails.Extensions.Remove("stackTrace");
+        }
+    };
+});
 builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 builder.Services.AddValidatorsFromAssemblyContaining<SaveOrderRequestValidator>();
 

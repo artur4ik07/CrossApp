@@ -1,4 +1,4 @@
-﻿namespace Core.Events;
+namespace Core.Events;
 
 public sealed class OrderChangedEventArgs(
     string orderId, OrderChangeKind kind, int linesCount, decimal total) : EventArgs

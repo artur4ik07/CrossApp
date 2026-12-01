@@ -1,4 +1,4 @@
-﻿namespace Core.Notifications;
+namespace Core.Notifications;
 
 public interface INotificationSink
 {

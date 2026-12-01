@@ -1,4 +1,4 @@
-﻿using Core;
+using Core;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 

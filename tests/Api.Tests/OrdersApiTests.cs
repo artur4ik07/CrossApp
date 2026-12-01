@@ -1,10 +1,9 @@
-﻿using System.Net;
+using System.Net;
 using System.Net.Http.Json;
 using Contracts;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
-using Xunit;
 
 namespace Api.Tests;
 

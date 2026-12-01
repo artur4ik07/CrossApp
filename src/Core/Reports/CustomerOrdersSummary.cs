@@ -1,4 +1,4 @@
-﻿namespace Core.Reports;
+namespace Core.Reports;
 
 public sealed record CustomerOrdersSummary(
     string CustomerId,

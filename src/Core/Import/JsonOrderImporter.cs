@@ -1,4 +1,4 @@
-﻿using System.Runtime.CompilerServices;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Core.Abstractions;
 using Core.Domain;
@@ -26,7 +26,7 @@ public sealed class JsonOrderImporter : IOrderImporter, IStreamOrderImporter
         }
         catch (JsonException ex)
         {
-            throw new DomainException($"Помилка структури JSON у файлі {Path.GetFileName(path)}", ex); 
+            throw new DomainException($"Помилка структури JSON у файлі {Path.GetFileName(path)}", ex);
             //throw;                                                                         //LoadAsync_WithInvalidJson_ThrowsDomainException 
         }
 
