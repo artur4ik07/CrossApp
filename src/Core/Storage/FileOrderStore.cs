@@ -1,4 +1,4 @@
-﻿using System.Text.Encodings.Web;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using Core.Abstractions;
 using Core.Domain;
@@ -6,6 +6,7 @@ using Core.Dto;
 
 namespace Core.Storage;
 
+[Obsolete("Замінено EfOrderStore у lab11. Залишено для сумісності з Cli та тестами.")]
 public sealed class FileOrderStore(string path) : IOrderStore
 {
     private static readonly JsonSerializerOptions Options = new()
@@ -97,3 +98,4 @@ public sealed class FileOrderStore(string path) : IOrderStore
         return true;
     }
 }
+

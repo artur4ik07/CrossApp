@@ -1,4 +1,4 @@
-﻿using Api.Validation;
+using Api.Validation;
 using Contracts;
 using Core.Abstractions;
 using Core.Domain;
@@ -56,12 +56,12 @@ public static class OrderEndpoints
         group.MapGet("/{id}", (string id, IOrderStore store) =>
             store.GetById(id) is { } order
                 ? Results.Ok(ToResponseDto(order))
-                : Results.NotFound());
+                : NotFoundProblem(id));
 
         group.MapGet("/{id}/total", (string id, IOrderStore store) =>
             store.GetById(id) is { } order
                 ? Results.Ok(new OrderTotalResponseDto(order.Id, order.Total, order.Status.ToString()))
-                : Results.NotFound());
+                : NotFoundProblem(id));
 
         group.MapPost("/", (SaveOrderRequest request, IOrderStore store) =>
         {
@@ -81,7 +81,7 @@ public static class OrderEndpoints
         group.MapPut("/{id}", (string id, SaveOrderRequest request, IOrderStore store) =>
         {
             if (store.GetById(id) is null)
-                return Results.NotFound();
+                return NotFoundProblem(id);
 
             var updated = Order.Create(id, request.CustomerId);
             foreach (var line in request.Lines)
@@ -97,10 +97,16 @@ public static class OrderEndpoints
         group.MapDelete("/{id}", (string id, IOrderStore store) =>
             store.Remove(id)
                 ? Results.NoContent()
-                : Results.NotFound());
+                : NotFoundProblem(id));
 
         return app;
     }
+
+    private static IResult NotFoundProblem(string id) =>
+        Results.Problem(
+            statusCode: StatusCodes.Status404NotFound,
+            title: "Order not found",
+            detail: $"Замовлення з ідентифікатором '{id}' не знайдено.");
 
     private static void ApplyStatus(Order order, string? statusText)
     {
@@ -129,4 +135,3 @@ public static class OrderEndpoints
                 l.Quantity,
                 l.Price * l.Quantity)).ToList());
 }
-

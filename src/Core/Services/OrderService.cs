@@ -1,4 +1,4 @@
-﻿using Core.Abstractions;
+using Core.Abstractions;
 using Core.Domain;
 using Core.Events;
 using Core.Notifications;

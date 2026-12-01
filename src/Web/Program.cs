@@ -1,4 +1,4 @@
-﻿using Web.Components;
+using Web.Components;
 using Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);

@@ -1,7 +1,8 @@
-﻿using Core.Abstractions;
+using Core.Abstractions;
 
 namespace Core.Storage;
 
+[Obsolete("Замінено EfOrderStore у lab11. Залишено для сумісності з Cli та тестами.")]
 public static class OrderStoreFactory
 {
     public static string ResolveDataPath(string[] args, string? defaultDataPath = null)
@@ -28,3 +29,4 @@ public static class OrderStoreFactory
         return useCaching ? new CachingOrderStore(store) : store;
     }
 }
+

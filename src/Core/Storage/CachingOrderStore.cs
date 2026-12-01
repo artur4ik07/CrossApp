@@ -1,4 +1,4 @@
-﻿using Core.Abstractions;
+using Core.Abstractions;
 using Core.Domain;
 
 namespace Core.Storage;
@@ -6,6 +6,7 @@ namespace Core.Storage;
 // Декоратор: реалізує той самий контракт IOrderStore, але додає кешування
 // результату List() у пам'яті. Кеш скидається (інвалідується) при будь-якій
 // зміні через Add/Update/Remove, тому дані ніколи не "застарівають".
+[Obsolete("Замінено EfOrderStore у lab11. Залишено для сумісності з Cli та тестами.")]
 public sealed class CachingOrderStore(IOrderStore inner) : IOrderStore
 {
     private readonly IOrderStore _inner = inner ?? throw new ArgumentNullException(nameof(inner));
@@ -41,3 +42,4 @@ public sealed class CachingOrderStore(IOrderStore inner) : IOrderStore
 
     private void Invalidate() => _cachedList = null;
 }
+

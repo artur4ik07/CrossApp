@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Reflection;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -22,7 +22,7 @@ Console.OutputEncoding = System.Text.Encoding.UTF8;
 var envName = Environment.GetEnvironmentVariable("CROSSAPP_ENVIRONMENT") ?? "Development";
 
 var config = new ConfigurationBuilder()
-    .SetBasePath(AppContext.BaseDirectory)    
+    .SetBasePath(AppContext.BaseDirectory)
     .AddJsonFile("appsettings.json", optional: false, reloadOnChange: false)            //базові налаштування
     .AddJsonFile($"appsettings.{envName}.json", optional: true, reloadOnChange: false)  //під конкретне середовище
     .AddUserSecrets(Assembly.GetExecutingAssembly(), optional: true)                    //секрети розробника

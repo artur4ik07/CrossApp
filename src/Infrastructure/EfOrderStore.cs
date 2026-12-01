@@ -1,4 +1,4 @@
-﻿using Core;
+using Core;
 using Core.Abstractions;
 using Core.Domain;
 using Infrastructure.Persistence;

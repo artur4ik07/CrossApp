@@ -1,8 +1,9 @@
-﻿using Core.Abstractions;
+using Core.Abstractions;
 using Core.Domain;
 
 namespace Core.Storage;
 
+[Obsolete("Замінено EfOrderStore у lab11. Залишено для сумісності з Cli та тестами.")]
 public sealed class InMemoryOrderStore(IEnumerable<Order>? seed = null) : IOrderStore
 {
     private readonly object _lock = new();
@@ -45,4 +46,5 @@ public sealed class InMemoryOrderStore(IEnumerable<Order>? seed = null) : IOrder
         }
     }
 }
+
 
