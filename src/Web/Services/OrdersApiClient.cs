@@ -1,50 +1,75 @@
 ﻿using System.Net;
 using System.Net.Http.Json;
-using Web.Contracts;
+using Contracts;
+using Web.Models;
 
 namespace Web.Services;
 
 public sealed class OrdersApiClient(HttpClient http)
 {
-    public async Task<List<OrderModel>> ListAsync(CancellationToken ct = default)
+    public async Task<PagedOrdersResponse> ListAsync(
+        string? search = null,
+        string sortBy = "id",
+        string sortDir = "asc",
+        int page = 1,
+        int pageSize = 100,
+        CancellationToken ct = default)
     {
-        var paged = await http.GetFromJsonAsync<PagedOrdersModel>("api/orders?page=1&pageSize=100", ct);
-        return paged?.Items ?? [];
+        var queryParams = new List<string>
+        {
+            $"page={page}",
+            $"pageSize={pageSize}",
+            $"sortBy={Uri.EscapeDataString(sortBy)}",
+            $"sortDir={Uri.EscapeDataString(sortDir)}"
+        };
+
+        if (!string.IsNullOrWhiteSpace(search))
+            queryParams.Add($"search={Uri.EscapeDataString(search.Trim())}");
+
+        var url = $"api/orders?{string.Join("&", queryParams)}";
+        return await http.GetFromJsonAsync<PagedOrdersResponse>(url, ct)
+               ?? new PagedOrdersResponse([], 0, page, pageSize);
     }
 
-    public async Task<OrderModel?> FindAsync(string id, CancellationToken ct = default)
+    public async Task<OrderResponseDto?> FindAsync(string id, CancellationToken ct = default)
     {
         using var response = await http.GetAsync($"api/orders/{Uri.EscapeDataString(id)}", ct);
         if (response.StatusCode == HttpStatusCode.NotFound)
             return null;
 
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<OrderModel>(ct);
+        return await response.Content.ReadFromJsonAsync<OrderResponseDto>(ct);
     }
 
-    public Task<ApiResult> CreateAsync(OrderModel model, CancellationToken ct = default) =>
-        SendAsync(HttpMethod.Post, "api/orders", model, ct);
+    public Task<ApiResult> CreateAsync(SaveOrderRequest request, CancellationToken ct = default) =>
+        SendAsync(HttpMethod.Post, "api/orders", request, ct);
 
-    public Task<ApiResult> UpdateAsync(OrderModel model, CancellationToken ct = default) =>
-        SendAsync(HttpMethod.Put, $"api/orders/{Uri.EscapeDataString(model.Id)}", model, ct);
+    public Task<ApiResult> UpdateAsync(string id, SaveOrderRequest request, CancellationToken ct = default) =>
+        SendAsync(HttpMethod.Put, $"api/orders/{Uri.EscapeDataString(id)}", request, ct);
 
-    private async Task<ApiResult> SendAsync(HttpMethod method, string url, OrderModel model, CancellationToken ct)
+    public async Task<ApiResult> DeleteAsync(string id, CancellationToken ct = default)
     {
         try
         {
-            var payload = new
-            {
-                customerId = model.CustomerId,
-                status = model.Status,
-                lines = model.Lines.Select(l => new
-                {
-                    productId = l.ProductId,
-                    productName = l.ProductName,
-                    price = l.Price,
-                    quantity = l.Quantity
-                }).ToList()
-            };
+            using var response = await http.DeleteAsync($"api/orders/{Uri.EscapeDataString(id)}", ct);
+            if (response.IsSuccessStatusCode)
+                return new ApiResult(true);
 
+            if (response.StatusCode == HttpStatusCode.NotFound)
+                return new ApiResult(false, "Замовлення вже було видалено або не існує.");
+
+            return new ApiResult(false, $"Сервер повернув помилку {(int)response.StatusCode}.");
+        }
+        catch (HttpRequestException)
+        {
+            return new ApiResult(false, "API недоступний. Перевірте, чи запущено проєкт src/Api.");
+        }
+    }
+
+    private async Task<ApiResult> SendAsync(HttpMethod method, string url, SaveOrderRequest payload, CancellationToken ct)
+    {
+        try
+        {
             using var request = new HttpRequestMessage(method, url)
             {
                 Content = JsonContent.Create(payload)

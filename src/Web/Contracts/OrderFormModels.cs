@@ -1,8 +1,9 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using Contracts;
 
-namespace Web.Contracts;
+namespace Web.Models;
 
-public sealed class OrderLineModel
+public sealed class OrderLineFormModel
 {
     [Required(ErrorMessage = "Код товару обов'язковий.")]
     [StringLength(32, ErrorMessage = "Максимум 32 символи.")]
@@ -17,11 +18,9 @@ public sealed class OrderLineModel
 
     [Range(1, 100000, ErrorMessage = "Кількість має бути більшою за нуль.")]
     public int Quantity { get; set; } = 1;
-
-    public decimal LineTotal { get; set; }
 }
 
-public sealed class OrderModel
+public sealed class OrderFormModel
 {
     public string Id { get; set; } = "";
 
@@ -31,13 +30,28 @@ public sealed class OrderModel
 
     public string Status { get; set; } = "Draft";
 
-    public decimal Total { get; set; }
+    public List<OrderLineFormModel> Lines { get; set; } = [new OrderLineFormModel()];
 
-    public List<OrderLineModel> Lines { get; set; } = [new OrderLineModel()];
+    public SaveOrderRequest ToRequest() =>
+        new(
+            CustomerId,
+            Status,
+            Lines.Select(l => new SaveOrderLineRequest(l.ProductId, l.ProductName, l.Price, l.Quantity)).ToList());
+
+    public static OrderFormModel FromDto(OrderResponseDto dto) =>
+        new()
+        {
+            Id = dto.Id,
+            CustomerId = dto.CustomerId,
+            Status = dto.Status,
+            Lines = dto.Lines.Select(l => new OrderLineFormModel
+            {
+                ProductId = l.ProductId,
+                ProductName = l.ProductName,
+                Price = l.Price,
+                Quantity = l.Quantity
+            }).ToList()
+        };
 }
 
-public sealed record PagedOrdersModel(List<OrderModel> Items, int Total, int Page, int PageSize);
-
 public sealed record ApiResult(bool Ok, string? Message = null, Dictionary<string, string[]>? Errors = null);
-
-public sealed record ValidationProblemResponse(string? Title, string? Detail, Dictionary<string, string[]>? Errors);

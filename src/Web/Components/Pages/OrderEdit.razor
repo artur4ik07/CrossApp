@@ -1,6 +1,7 @@
 ﻿@page "/orders/new"
 @page "/orders/{Id}"
 @rendermode InteractiveServer
+@implements IDisposable
 @inject OrdersApiClient Api
 @inject NavigationManager Nav
 
@@ -114,37 +115,52 @@ else
     [Parameter] public string? Id { get; set; }
 
     private bool IsNew => string.IsNullOrWhiteSpace(Id);
-    private OrderModel model = new();
+    private OrderFormModel model = new();
     private bool loading;
     private bool notFound;
     private bool saving;
     private string? serverMessage;
     private Dictionary<string, string[]>? serverErrors;
 
+    private CancellationTokenSource? _cts;
+
+    private CancellationToken ResetToken()
+    {
+        _cts?.Cancel();
+        _cts?.Dispose();
+        _cts = new CancellationTokenSource();
+        return _cts.Token;
+    }
+
     protected override async Task OnParametersSetAsync()
     {
+        var token = ResetToken();
         serverMessage = null;
         serverErrors = null;
         notFound = false;
 
         if (IsNew)
         {
-            model = new OrderModel();
+            model = new OrderFormModel();
             return;
         }
 
         loading = true;
         try
         {
-            var loaded = await Api.FindAsync(Id!);
+            var loaded = await Api.FindAsync(Id!, token);
             if (loaded is null)
             {
                 notFound = true;
             }
             else
             {
-                model = loaded;
+                model = OrderFormModel.FromDto(loaded);
             }
+        }
+        catch (OperationCanceledException)
+        {
+            // Запит скасовано при швидкому переході сторінки
         }
         catch (HttpRequestException)
         {
@@ -156,7 +172,7 @@ else
         }
     }
 
-    private void AddLine() => model.Lines.Add(new OrderLineModel());
+    private void AddLine() => model.Lines.Add(new OrderLineFormModel());
 
     private void RemoveLine(int index)
     {
@@ -166,26 +182,43 @@ else
 
     private async Task HandleSubmitAsync()
     {
+        var token = ResetToken();
         saving = true;
         serverMessage = null;
         serverErrors = null;
 
-        var result = IsNew
-            ? await Api.CreateAsync(model)
-            : await Api.UpdateAsync(model);
-
-        saving = false;
-
-        if (result.Ok)
+        try
         {
-            Nav.NavigateTo("/orders");
+            var request = model.ToRequest();
+            var result = IsNew
+                ? await Api.CreateAsync(request, token)
+                : await Api.UpdateAsync(Id!, request, token);
+
+            if (result.Ok)
+            {
+                Nav.NavigateTo("/orders");
+            }
+            else
+            {
+                serverMessage = result.Message;
+                serverErrors = result.Errors;
+            }
         }
-        else
+        catch (OperationCanceledException)
         {
-            serverMessage = result.Message;
-            serverErrors = result.Errors;
+            // Запит скасовано при переході сторінки
+        }
+        finally
+        {
+            saving = false;
         }
     }
 
     private async Task SendRawWithoutClientCheckAsync() => await HandleSubmitAsync();
+
+    public void Dispose()
+    {
+        _cts?.Cancel();
+        _cts?.Dispose();
+    }
 }

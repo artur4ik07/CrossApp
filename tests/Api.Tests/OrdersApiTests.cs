@@ -1,6 +1,6 @@
 ﻿using System.Net;
 using System.Net.Http.Json;
-using Api.Contracts;
+using Contracts;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
@@ -73,14 +73,17 @@ public sealed class OrdersApiTests(CustomApiFactory factory)
     }
 
     [Fact]
-    public async Task GetOrders_WithPaginationAndSearch_ReturnsPagedResult()
+    public async Task GetOrders_WithPaginationSearchAndSort_ReturnsSortedPagedResult()
     {
-        var response = await _client.GetAsync("/api/orders?page=1&pageSize=3&search=Confirmed");
+        var response = await _client.GetAsync("/api/orders?page=1&pageSize=5&search=Confirmed&sortBy=total&sortDir=desc");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var paged = await response.Content.ReadFromJsonAsync<PagedOrdersResponse>();
         Assert.NotNull(paged);
-        Assert.True(paged.Items.Count <= 3);
+        Assert.True(paged.Items.Count <= 5);
         Assert.All(paged.Items, item => Assert.Equal("Confirmed", item.Status));
+
+        for (int i = 1; i < paged.Items.Count; i++)
+            Assert.True(paged.Items[i - 1].Total >= paged.Items[i].Total);
     }
 }

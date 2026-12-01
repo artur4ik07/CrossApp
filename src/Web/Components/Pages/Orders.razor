@@ -1,5 +1,6 @@
 ﻿@page "/orders"
 @rendermode InteractiveServer
+@implements IDisposable
 @inject OrdersApiClient Api
 
 <PageTitle>Замовлення</PageTitle>
@@ -8,6 +9,41 @@
     <h1>Список замовлень</h1>
     <a class="btn btn-primary" href="/orders/new">+ Створити замовлення</a>
 </div>
+
+<div class="row g-2 mb-3 align-items-end">
+    <div class="col-md-5">
+        <label class="form-label">Пошук на сервері (ID, клієнт, статус, товар)</label>
+        <input class="form-control" @bind="searchTerm" @bind:event="oninput" @onkeyup="OnSearchKeyUpAsync" placeholder="Введіть текст для пошуку..." />
+    </div>
+    <div class="col-md-3">
+        <label class="form-label">Сортувати за</label>
+        <select class="form-select" value="@sortBy" @onchange="OnSortByChangedAsync">
+            <option value="id">ID замовлення</option>
+            <option value="customerId">Клієнт</option>
+            <option value="status">Статус</option>
+            <option value="total">Сума замовлення</option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <label class="form-label">Напрямок</label>
+        <select class="form-select" value="@sortDir" @onchange="OnSortDirChangedAsync">
+            <option value="asc">За зростанням (ASC)</option>
+            <option value="desc">За спаданням (DESC)</option>
+        </select>
+    </div>
+    <div class="col-md-2 d-flex gap-1">
+        <button class="btn btn-outline-primary w-100" @onclick="LoadOrdersAsync">Знайти</button>
+        <button class="btn btn-outline-secondary" @onclick="ResetFiltersAsync" title="Скинути">✕</button>
+    </div>
+</div>
+
+@if (actionMessage is not null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @actionMessage
+        <button type="button" class="btn-close" @onclick="() => actionMessage = null"></button>
+    </div>
+}
 
 @if (error is not null)
 {
@@ -19,10 +55,12 @@ else if (items is null)
 }
 else if (items.Count == 0)
 {
-    <div class="alert alert-info">Записів ще немає.</div>
+    <div class="alert alert-info">Записів не знайдено.</div>
 }
 else
 {
+    <p class="text-muted small">Знайдено записів на сервері: <strong>@totalCount</strong></p>
+
     <table class="table table-striped table-hover align-middle">
         <thead>
             <tr>
@@ -31,7 +69,7 @@ else
                 <th>Статус</th>
                 <th>Позицій</th>
                 <th class="text-end">Сума, грн</th>
-                <th>Дії</th>
+                <th class="text-end">Дії</th>
             </tr>
         </thead>
         <tbody>
@@ -47,8 +85,22 @@ else
                     </td>
                     <td>@item.Lines.Count</td>
                     <td class="text-end fw-semibold">@item.Total.ToString("F2")</td>
-                    <td>
-                        <a class="btn btn-sm btn-outline-primary" href="@($"/orders/{item.Id}")">Редагувати</a>
+                    <td class="text-end">
+                        @if (confirmDeleteId == item.Id)
+                        {
+                            <span class="me-2 text-danger small fw-semibold">Видалити?</span>
+                            <button class="btn btn-sm btn-danger me-1" disabled="@deleting" @onclick="() => ConfirmDeleteAsync(item.Id)">
+                                Так
+                            </button>
+                            <button class="btn btn-sm btn-secondary" disabled="@deleting" @onclick="CancelDelete">
+                                Ні
+                            </button>
+                        }
+                        else
+                        {
+                            <a class="btn btn-sm btn-outline-primary me-1" href="@($"/orders/{item.Id}")">Редагувати</a>
+                            <button class="btn btn-sm btn-outline-danger" @onclick="() => AskDelete(item.Id)">Видалити</button>
+                        }
                     </td>
                 </tr>
             }
@@ -57,14 +109,48 @@ else
 }
 
 @code {
-    private List<OrderModel>? items;
+    private List<OrderResponseDto>? items;
+    private int totalCount;
     private string? error;
+    private string? actionMessage;
+
+    private string searchTerm = "";
+    private string sortBy = "id";
+    private string sortDir = "asc";
+
+    private string? confirmDeleteId;
+    private bool deleting;
+
+    private CancellationTokenSource? _cts;
 
     protected override async Task OnInitializedAsync()
     {
+        await LoadOrdersAsync();
+    }
+
+    private CancellationToken ResetToken()
+    {
+        _cts?.Cancel();
+        _cts?.Dispose();
+        _cts = new CancellationTokenSource();
+        return _cts.Token;
+    }
+
+    private async Task LoadOrdersAsync()
+    {
+        var token = ResetToken();
+        error = null;
+        confirmDeleteId = null;
+
         try
         {
-            items = await Api.ListAsync();
+            var paged = await Api.ListAsync(searchTerm, sortBy, sortDir, page: 1, pageSize: 100, ct: token);
+            items = paged.Items.ToList();
+            totalCount = paged.Total;
+        }
+        catch (OperationCanceledException)
+        {
+            // Запит скасовано через перехід на іншу сторінку або новий пошук
         }
         catch (HttpRequestException)
         {
@@ -74,5 +160,77 @@ else
         {
             error = $"Помилка завантаження: {ex.Message}";
         }
+    }
+
+    private async Task OnSearchKeyUpAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+            await LoadOrdersAsync();
+    }
+
+    private async Task OnSortByChangedAsync(ChangeEventArgs e)
+    {
+        sortBy = e.Value?.ToString() ?? "id";
+        await LoadOrdersAsync();
+    }
+
+    private async Task OnSortDirChangedAsync(ChangeEventArgs e)
+    {
+        sortDir = e.Value?.ToString() ?? "asc";
+        await LoadOrdersAsync();
+    }
+
+    private async Task ResetFiltersAsync()
+    {
+        searchTerm = "";
+        sortBy = "id";
+        sortDir = "asc";
+        await LoadOrdersAsync();
+    }
+
+    private void AskDelete(string id)
+    {
+        confirmDeleteId = id;
+        actionMessage = null;
+    }
+
+    private void CancelDelete() => confirmDeleteId = null;
+
+    private async Task ConfirmDeleteAsync(string id)
+    {
+        var token = ResetToken();
+        deleting = true;
+        error = null;
+
+        try
+        {
+            var result = await Api.DeleteAsync(id, token);
+            if (result.Ok)
+            {
+                items?.RemoveAll(x => x.Id == id);
+                totalCount = Math.Max(0, totalCount - 1);
+                confirmDeleteId = null;
+                actionMessage = $"Замовлення {id} успішно видалено.";
+            }
+            else
+            {
+                error = result.Message;
+                confirmDeleteId = null;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Запит скасовано при переході зі сторінки
+        }
+        finally
+        {
+            deleting = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        _cts?.Cancel();
+        _cts?.Dispose();
     }
 }
