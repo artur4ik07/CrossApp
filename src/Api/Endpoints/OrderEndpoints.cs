@@ -80,8 +80,12 @@ public static class OrderEndpoints
 
         group.MapPut("/{id}", (string id, SaveOrderRequest request, IOrderStore store) =>
         {
-            if (store.GetById(id) is null)
+            var existing = store.GetById(id);
+            if (existing is null)
                 return NotFoundProblem(id);
+
+            if (existing.Status is OrderStatus.Confirmed or OrderStatus.Cancelled)
+                throw new InvalidOperationException($"Замовлення {id} у статусі {existing.Status} не можна змінювати.");
 
             var updated = Order.Create(id, request.CustomerId);
             foreach (var line in request.Lines)

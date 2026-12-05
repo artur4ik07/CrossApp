@@ -1,4 +1,4 @@
-﻿@page "/orders/new"
+@page "/orders/new"
 @page "/orders/{Id}"
 @rendermode InteractiveServer
 @implements IDisposable
@@ -214,7 +214,42 @@ else
         }
     }
 
-    private async Task SendRawWithoutClientCheckAsync() => await HandleSubmitAsync();
+    private async Task SendRawWithoutClientCheckAsync()
+    {
+        var token = ResetToken();
+        saving = true;
+        serverMessage = null;
+        serverErrors = null;
+
+        try
+        {
+            var invalidRequest = new SaveOrderRequest(
+                CustomerId: "",
+                Status: "InvalidStatus",
+                Lines: [new SaveOrderLineRequest("", "", -10m, 0)]);
+
+            var result = IsNew
+                ? await Api.CreateAsync(invalidRequest, token)
+                : await Api.UpdateAsync(Id!, invalidRequest, token);
+
+            if (result.Ok)
+            {
+                Nav.NavigateTo("/orders");
+            }
+            else
+            {
+                serverMessage = result.Message;
+                serverErrors = result.Errors;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
 
     public void Dispose()
     {
