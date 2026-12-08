@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using Api.Endpoints;
 using Api.Infrastructure;
 using Api.Validation;
@@ -19,6 +19,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 });
 
 builder.Services.AddOpenApi();
+builder.Services.AddHealthChecks();
 builder.Services.AddProblemDetails(options =>
 {
     options.CustomizeProblemDetails = ctx =>
@@ -48,6 +49,10 @@ if (!Path.IsPathRooted(csb.DataSource))
     Directory.CreateDirectory(Path.GetDirectoryName(fullDbPath)!);
     csb.DataSource = fullDbPath;
 }
+else
+{
+    Directory.CreateDirectory(Path.GetDirectoryName(csb.DataSource)!);
+}
 
 builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(csb.ConnectionString));
 builder.Services.AddScoped<IOrderStore, EfOrderStore>();
@@ -57,10 +62,7 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    if (app.Environment.IsDevelopment())
-    {
-        db.Database.Migrate();
-    }
+    db.Database.Migrate();
 
     var store = scope.ServiceProvider.GetRequiredService<IOrderStore>();
     if (store.List().Count == 0)
@@ -80,7 +82,7 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference();
 }
 
-app.MapGet("/health", () => Results.Ok(new { status = "ok" })).WithTags("System");
+app.MapHealthChecks("/health");
 app.MapOrders();
 
 app.Run();
