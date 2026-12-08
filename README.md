@@ -367,3 +367,17 @@ dotnet run --project src/Api --urls http://localhost:5080
 * **Якщо порт 8080 зайнятий:** змініть ліву частину зіставлення портів у `docker-compose.yml`, наприклад на `"8081:8080"`, без перезбирання коду.
 * **Міграції та БД:** при запуску контейнера `Program.cs` автоматично виконує `db.Database.Migrate()`, створюючи файл SQLite `/app/data/app.db`, який через bind mount `./data:/app/data` фізично зберігається на хості та переживає видалення/перезапуск контейнера.
 * **Підключення Web-клієнта:** для роботи `src/Web` із контейнером вкажіть у `src/Web/appsettings.json` адресу `"Api": { "BaseUrl": "http://localhost:8080" }`.
+
+### Додаткові можливості Docker (ЛР14)
+* **Повний стек (`api` + `web`) однією командою:** у `docker-compose.yml` додано сервіс `web` (`Dockerfile.web`), який звертається до API по внутрішній мережі Compose за адресою `http://api:8080` (`Api__BaseUrl=http://api:8080`). Вебінтерфейс доступний із хоста за адресою `http://localhost:8090/orders`.
+* **Конфігурація через `.env`:** порти `API_PORT=8080`, `WEB_PORT=8090` та назва БД `DB_FILE=app.db` задаються у локальному `.env` (виключено з Git, приклад у `.env.example`) і підставляються у `docker-compose.yml` через ``.
+* **Багатоплатформна збірка (Multi-arch):** для підтримки одночасно серверів Linux x86_64 та процесорів ARM64 (Apple Silicon M1–M4, AWS Graviton) використовується Buildx:
+  ```bash
+  docker buildx build --platform linux/amd64,linux/arm64 -t ghcr.io/artur4ik07/crossapp-api:v1 .
+  ```
+* **Публікація в GitHub Container Registry (GHCR):**
+  ```bash
+  echo $CR_PAT | docker login ghcr.io -u artur4ik07 --password-stdin
+  docker tag crossapp-api:latest ghcr.io/artur4ik07/crossapp-api:v1
+  docker push ghcr.io/artur4ik07/crossapp-api:v1
+  ```

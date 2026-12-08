@@ -496,3 +496,6 @@ publish/
 # Keep empty data directory for Docker volume
 data/*
 !data/.gitkeep
+
+# Local environment overrides
+.env
