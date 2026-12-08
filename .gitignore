@@ -492,3 +492,7 @@ publish/
 *.db
 *.db-shm
 *.db-wal
+
+# Keep empty data directory for Docker volume
+data/*
+!data/.gitkeep
